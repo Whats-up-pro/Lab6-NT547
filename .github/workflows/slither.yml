@@ -1,0 +1,54 @@
+name: Slither Analysis
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  slither:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Slither
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install slither-analyzer
+
+      - name: Run Slither with config
+        run: |
+          slither BadVault.sol --config-file slither.config.json --json slither-report.json
+
+      - name: Fail if High severity issues exist
+        run: |
+          python - << 'EOF'
+          import json
+          from pathlib import Path
+
+          report_path = Path("slither-report.json")
+          if not report_path.exists():
+              raise SystemExit("Slither report not found")
+
+          data = json.loads(report_path.read_text())
+          issues = data.get("results", {}).get("detectors", [])
+          high_issues = [
+              i for i in issues
+              if i.get("impact", "").lower() == "high"
+          ]
+          if high_issues:
+              print(f"Found {len(high_issues)} HIGH severity issues:")
+              for issue in high_issues:
+                  print("-", issue.get("check", "unknown"), ":", issue.get("description", ""))
+              raise SystemExit(1)
+          else:
+              print("No HIGH severity issues found.")
+          EOF
