@@ -1,0 +1,12 @@
+{
+  "detectors_to_exclude": [
+    "solc-version"
+  ],
+  "filter_paths": [],
+  "disable_color": false,
+  "exclude_optimization": false,
+  "skip_assembly": false,
+  "ignore_compile": false,
+  "exclude_informational": true,
+  "exclude_low": true
+}
